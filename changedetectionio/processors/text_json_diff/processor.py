@@ -70,6 +70,11 @@ class FilterConfig:
     def include_filters(self):
         if self._include_filters_cache is None:
             filters = self._get_merged_rules('include_filters')
+            # Inject {product} if it is in the tags or notification body
+            if '{product}' in (self.watch.get('tags') or []) or '{product}' in (self.watch.get('notification_body') or '') or '{{product}}' in (self.watch.get('notification_body') or ''):
+                if '{product}' not in filters:
+                    filters.append('{product}')
+            
             # Inject LD+JSON price tracker rule if enabled
             if self.watch.get('track_ldjson_price_data', '') == PRICE_DATA_TRACK_ACCEPT:
                 filters += html_tools.LD_JSON_PRODUCT_OFFER_SELECTORS
@@ -323,6 +328,42 @@ class ContentProcessor:
                 )
 
             # CSS selectors, default fallback
+            elif filter_rule.strip() == '{product}':
+                import lxml.html
+                try:
+                    tree = lxml.html.fromstring(content)
+                    output = []
+                    products = tree.xpath("//div[contains(@class, 'show-product-small-bx')]")
+                    for p in products:
+                        a_tags = p.xpath(".//a")
+                        img_tags = p.xpath(".//img")
+                        if not a_tags or not img_tags:
+                            continue
+                        
+                        a = a_tags[0]
+                        url = a.get("href", "")
+                        
+                        img = img_tags[0]
+                        img_url = img.get("data-src") or img.get("src", "")
+                        
+                        title = a.text_content().strip()
+                        if not title:
+                            title = img.get("alt", "").strip()
+                            
+                        price_txt = p.xpath(".//div[contains(@class, 'price-txt')]")
+                        price = price_txt[0].text_content().strip() if price_txt else "Unknown"
+                        
+                        output.append(f"Product: {title}")
+                        output.append(f"URL: {url}")
+                        output.append(f"Image: {img_url}")
+                        output.append(f"Price/Stock: {price}")
+                        output.append("---")
+                    
+                    if output:
+                        filtered_content += "\n".join(output) + "\n"
+                except Exception as e:
+                    from loguru import logger
+                    logger.error(f"Error parsing {{product}} filter: {str(e)}")
             else:
                 filtered_content += html_tools.include_filters(
                     include_filters=filter_rule,

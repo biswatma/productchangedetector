@@ -5,6 +5,7 @@ services:
       hostname: changedetection
       volumes:
         - changedetection-data:/datastore
+        - ./changedetectionio:/app/changedetectionio
 # Configurable proxy list support, see https://github.com/dgtlmoon/changedetection.io/wiki/Proxy-configuration#proxy-list-support
 #        - ./proxies.json:/datastore/proxies.json
 

@@ -156,6 +156,7 @@ class NotificationContextData(dict):
             'diff_clean': FormattableDiff('', '', include_change_type_prefix=False),
             'diff_added': FormattableDiff('', '', include_removed=False),
             'diff_added_clean': FormattableDiff('', '', include_removed=False, include_change_type_prefix=False),
+            'product': FormattableDiff('', '', include_removed=False, include_change_type_prefix=False),
             'diff_full': FormattableDiff('', '', include_equal=True),
             'diff_full_clean': FormattableDiff('', '', include_equal=True, include_change_type_prefix=False),
             'diff_patch': FormattableDiff('', '', patch_format=True),
@@ -237,6 +238,7 @@ def add_rendered_diff_to_notification_vars(notification_scan_text:str, prev_snap
         'diff_clean': {'word_diff': word_diff, 'include_change_type_prefix': False},
         'diff_added': {'word_diff': word_diff, 'include_removed': False},
         'diff_added_clean': {'word_diff': word_diff, 'include_removed': False, 'include_change_type_prefix': False},
+        'product': {'word_diff': word_diff, 'include_removed': False, 'include_change_type_prefix': False},
         'diff_full': {'word_diff': word_diff, 'include_equal': True},
         'diff_full_clean': {'word_diff': word_diff, 'include_equal': True, 'include_change_type_prefix': False},
         'diff_patch': {'word_diff': word_diff, 'patch_format': True},
@@ -248,7 +250,7 @@ def add_rendered_diff_to_notification_vars(notification_scan_text:str, prev_snap
     rendered_count = 0
     # Only create FormattableDiff objects for diff keys actually used in the notification text
     for key in NotificationContextData().keys():
-        if key.startswith('diff') and key in diff_specs:
+        if (key.startswith('diff') or key == 'product') and key in diff_specs:
             # Check if this placeholder is actually used in the notification text
             pattern = rf"(?<![A-Za-z0-9_]){re.escape(key)}(?![A-Za-z0-9_])"
             if re.search(pattern, notification_scan_text, re.IGNORECASE):
